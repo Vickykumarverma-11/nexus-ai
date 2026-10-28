@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nexus-ai"
+version = "0.1.0"
+description = "Enterprise AI platform for knowledge retrieval, document question answering, and agentic workflows."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "pydantic-settings>=2.7,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[project.scripts]
+
+[tool.nexus-ai.commands]
+test = "python -m pytest -q"
+lint = "ruff check ."
+format = "ruff format ."
+format-check = "ruff format --check ."
+
+nexus-ai = "nexus_ai.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nexus_ai"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM"]
