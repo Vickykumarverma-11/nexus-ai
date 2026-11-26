@@ -14,6 +14,8 @@ def test_default_settings() -> None:
     assert settings.debug is False
     assert settings.log_level == "INFO"
     assert settings.api_prefix == "/api/v1"
+    assert settings.embedding_model == "text-embedding-3-small"
+    assert settings.embedding_dimensions == 768
 
 
 def test_settings_load_from_environment(
@@ -68,3 +70,40 @@ def test_settings_reject_empty_app_name(app_name: str) -> None:
 def test_settings_reject_invalid_api_prefix(api_prefix: str) -> None:
     with pytest.raises(ValidationError):
         Settings(api_prefix=api_prefix, _env_file=None)
+
+
+def test_settings_load_embedding_configuration_from_environment(
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("NEXUS_EMBEDDING_MODEL", "text-embedding-3-small")
+    monkeypatch.setenv("NEXUS_EMBEDDING_DIMENSIONS", "512")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.embedding_model == "text-embedding-3-small"
+    assert settings.embedding_dimensions == 512
+
+
+@pytest.mark.parametrize("dimensions", [0, -1, -1536])
+def test_settings_reject_invalid_embedding_dimensions(
+    dimensions: int,
+) -> None:
+    with pytest.raises(ValidationError):
+        Settings(embedding_dimensions=dimensions, _env_file=None)
+
+
+def test_default_database_url() -> None:
+    settings = Settings(_env_file=None)
+
+    assert str(settings.database_url) == (
+        "postgresql+psycopg://postgres:postgres@localhost:5432/nexus_ai"
+    )
+
+
+def test_database_url_loads_from_environment(monkeypatch) -> None:
+    database_url = "postgresql+psycopg://test_user:test_pass@localhost:5432/test_db"
+    monkeypatch.setenv("NEXUS_DATABASE_URL", database_url)
+
+    settings = Settings(_env_file=None)
+
+    assert str(settings.database_url) == database_url

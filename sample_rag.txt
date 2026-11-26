@@ -1,0 +1,7 @@
+Nexus AI is a production-oriented Retrieval Augmented Generation platform.
+
+It uses FastAPI for backend APIs, PostgreSQL with pgvector for vector storage, and Ollama for local embeddings.
+
+The embedding model is nomic-embed-text, which generates 768-dimensional vectors.
+
+RAG retrieves relevant document chunks using vector similarity search before generating an answer.

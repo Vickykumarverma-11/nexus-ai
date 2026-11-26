@@ -1,5 +1,7 @@
 """Tests for standard API and pagination models."""
 
+from uuid import uuid4
+
 import pytest
 from pydantic import ValidationError
 
@@ -62,6 +64,7 @@ def test_api_response_wraps_typed_data() -> None:
 
 def test_paginated_response_contains_documents() -> None:
     document = DocumentMetadata(
+        organization_id=uuid4(),
         filename="report.pdf",
         extension=".pdf",
         mime_type="application/pdf",

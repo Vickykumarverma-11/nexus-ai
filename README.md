@@ -1,77 +1,189 @@
-
 # Nexus AI
 
-Nexus AI is a production-oriented enterprise AI platform for knowledge retrieval, document question answering, and agentic workflows.
+**A Multi-Tenant AI Knowledge Retrieval Platform**
 
-## Project Goals
+Nexus AI is a Python-based knowledge retrieval backend that enables organizations to upload documents, perform semantic searches, and ask context-grounded questions using Retrieval-Augmented Generation (RAG).
 
-- Build reliable Python backend services.
-- Implement retrieval-augmented generation (RAG).
-- Develop tool-using AI agents and workflows.
-- Add evaluation, security, testing, and observability.
-- Prepare the platform for production deployment.
+## Key Features
+
+- Document upload, extraction, chunking, and ingestion.
+- Semantic search using vector embeddings.
+- RAG-based question answering with source attribution.
+- PostgreSQL with pgvector for document and vector storage.
+- Ollama integration for local embeddings and LLM generation.
+- Multi-tenant access control and organization-level data isolation.
+- Keycloak authentication using JWT RS256 and JWKS.
+- Background document deletion and recovery workers.
+- Document lifecycle management.
+- Retrieval evaluation using precision, recall, and F1 score.
+- Automated tests for APIs, services, authentication, and database operations.
+
+## Architecture
+
+```text
+                  Client
+                    |
+                    v
+               FastAPI API
+                    |
+          Authentication Layer
+             (Keycloak/JWT)
+                    |
+                    v
+             Application Layer
+                    |
+          +---------+---------+
+          |                   |
+          v                   v
+   Document Services     RAG Services
+          |                   |
+          v                   v
+   Text Extraction       Retrieval
+   Chunking              Service
+   Embeddings                |
+          |                  v
+          |              PostgreSQL
+          |              + pgvector
+          |                  |
+          +------------------+
+                             |
+                             v
+                       Ollama LLM
+                             |
+                             v
+                    Answer + Sources
+```
 
 ## Technology Stack
 
-- Python
-- FastAPI
-- PostgreSQL
-- SQLAlchemy and Alembic
-- Qdrant
-- Redis
-- pytest
+| Component | Technology |
+|---|---|
+| Language | Python 3.13 |
+| Backend | FastAPI |
+| Database | PostgreSQL |
+| Vector Search | pgvector |
+| ORM | SQLAlchemy |
+| Migrations | Alembic |
+| Embeddings | Ollama |
+| LLM Generation | Ollama |
+| Authentication | Keycloak, JWT RS256 |
+| Storage | Local filesystem |
+| Testing | pytest |
+| Code Quality | Ruff |
+| Infrastructure | Docker |
+
+## Project Structure
+
+```text
+nexus-ai/
+├── alembic/                  # Database migrations
+├── src/nexus_ai/
+│   ├── api/                  # API routes and dependencies
+│   ├── db/                   # Database and repositories
+│   ├── services/             # Business and AI services
+│   ├── application.py        # Application composition
+│   ├── settings.py           # Configuration
+│   └── main.py               # Application entry point
+├── tests/                    # Automated tests
+├── Dockerfile
+├── docker-compose.nexus.yml
+├── docker-compose.keycloak.yml
+├── alembic.ini
+├── pyproject.toml
+└── README.md
+```
+
+## Local Development Setup
+
+### Requirements
+
+- Python 3.13
 - Docker
+- PostgreSQL with pgvector
+- Ollama
+- uv
 
-## Development Setup
-
-Requires macOS (Apple Silicon), [uv](https://docs.astral.sh/uv/) (used only to provide Python), and Python 3.13.
-
-### First-time setup
+### Python environment
 
 ```bash
 brew install uv
 uv python install 3.13
-"$(uv python find 3.13)" -m venv .venv
+uv sync --dev
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
 ```
 
-> **Why not Homebrew's Python?** On macOS 26.0.1, Homebrew's `python@3.13` and
-> `python@3.14` bottles link `pyexpat` against a `libexpat` symbol
-> (`XML_SetAllocTrackerActivationThreshold`) that the OS does not provide. This
-> breaks `xml.*`, `plistlib`, and `platform.mac_ver()`, which in turn breaks pip's
-> `ensurepip`. uv's standalone CPython bundles its own expat and works correctly.
-
-### Daily workflow
+### Configuration
 
 ```bash
-source .venv/bin/activate            # activate the environment
-python -m pip install -e ".[dev]"    # install/refresh development dependencies
-python -m pytest                     # run tests
-ruff check .                         # lint
-ruff format .                        # format
-ruff format --check .                # verify formatting without changing files
-nexus-ai                             # run the CLI entry point
-deactivate                           # exit the environment
+cp .env.example .env
 ```
 
-### Convenient project commands
+Review the environment variables in `.env` and configure your local database and Ollama settings.
+
+### Local AI models
+
+Install Ollama and pull the models:
 
 ```bash
-make test          # run the test suite
-make lint          # run Ruff lint checks
-make format        # format the project
-make format-check  # verify formatting
-make check         # lint + format check + tests
-make run           # run Nexus AI
+ollama pull nomic-embed-text
+ollama pull qwen2.5:3b
 ```
 
+Ensure Ollama is running and accessible at the configured URL.
 
-## Status
+### Run the application
 
-Day 1 — Project initialization.
-## Status
+```bash
+uv run uvicorn nexus_ai.main:app --reload
+```
 
-- Days 1–12: Foundation tasks implemented and verified.
-- Day 13: Standardized development commands.
+API documentation:
+
+```text
+http://localhost:8000/docs
+```
+
+Use the Docker Compose files in the repository for the local infrastructure setup.
+
+## Testing
+
+Run the automated test suite:
+
+```bash
+uv run pytest -q
+```
+
+Lint:
+
+```bash
+uv run ruff check .
+```
+
+Formatting verification:
+
+```bash
+uv run ruff format --check .
+```
+
+## Current Verification
+
+- 487 tests passed in the latest test run.
+- 11 PostgreSQL integration tests were skipped because `NEXUS_TEST_DATABASE_URL` was not configured in that run.
+- Ruff lint checks passed.
+- Ruff formatting checks passed.
+- Local API, Keycloak, and Ollama HTTP health checks returned 200.
+
+## Engineering Focus
+
+The project focuses on:
+
+- Multi-tenant authorization and data isolation.
+- Reliable document ingestion pipelines.
+- Semantic retrieval and RAG architecture.
+- Background processing and deletion recovery.
+- Authentication and API security.
+- Automated testing and maintainable backend architecture.
+
+---
+
+**Status:** Local implementation and integration verification completed.

@@ -1,5 +1,6 @@
 """Tests for file and path utilities."""
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,7 @@ import pytest
 from nexus_ai.exceptions import NexusAIError
 from nexus_ai.file_utils import (
     FileValidationError,
+    calculate_sha256,
     resolve_safe_path,
     sanitize_filename,
     validate_file_extension,
@@ -69,3 +71,44 @@ def test_sanitize_filename_replaces_unsafe_characters() -> None:
 def test_sanitize_filename_rejects_path_only_input() -> None:
     with pytest.raises(FileValidationError):
         sanitize_filename("../")
+
+
+def test_calculate_sha256_returns_correct_checksum(tmp_path: Path) -> None:
+    file_path = tmp_path / "report.txt"
+    content = b"Hello Nexus AI"
+    file_path.write_bytes(content)
+
+    expected = hashlib.sha256(content).hexdigest()
+
+    assert calculate_sha256(file_path) == expected
+
+
+def test_calculate_sha256_handles_empty_file(tmp_path: Path) -> None:
+    file_path = tmp_path / "empty.txt"
+    file_path.write_bytes(b"")
+
+    expected = hashlib.sha256(b"").hexdigest()
+
+    assert calculate_sha256(file_path) == expected
+
+
+def test_calculate_sha256_handles_large_file(tmp_path: Path) -> None:
+    file_path = tmp_path / "large.txt"
+    content = b"A" * (2 * 1024 * 1024)
+    file_path.write_bytes(content)
+
+    expected = hashlib.sha256(content).hexdigest()
+
+    assert calculate_sha256(file_path) == expected
+
+
+def test_calculate_sha256_rejects_missing_file(tmp_path: Path) -> None:
+    file_path = tmp_path / "missing.txt"
+
+    with pytest.raises(FileValidationError):
+        calculate_sha256(file_path)
+
+
+def test_calculate_sha256_rejects_directory(tmp_path: Path) -> None:
+    with pytest.raises(FileValidationError):
+        calculate_sha256(tmp_path)

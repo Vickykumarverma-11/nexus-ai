@@ -1,5 +1,6 @@
 """Reusable file and path utilities."""
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -55,3 +56,22 @@ def resolve_safe_path(base_dir: Path, filename: str) -> Path:
         raise FileValidationError("Path must remain inside the base directory")
 
     return candidate
+
+
+def calculate_sha256(file_path: Path) -> str:
+    """Calculate the SHA-256 checksum of a file using chunked reads."""
+    if not file_path.is_file():
+        raise FileValidationError("File does not exist or is not a regular file")
+
+    sha256 = hashlib.sha256()
+
+    try:
+        with file_path.open("rb") as file:
+            for chunk in iter(lambda: file.read(1024 * 1024), b""):
+                sha256.update(chunk)
+    except OSError as exc:
+        raise FileValidationError(
+            "Unable to read file for checksum calculation"
+        ) from exc
+
+    return sha256.hexdigest()

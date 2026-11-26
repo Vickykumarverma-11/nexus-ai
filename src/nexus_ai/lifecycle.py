@@ -12,7 +12,9 @@ CleanupCallback = Callable[[], None]
 class ApplicationLifecycle:
     """Manage application startup and resource cleanup."""
 
-    def __init__(self) -> None:
+    def __init__(self, application: object | None = None) -> None:
+        """Initialize lifecycle management."""
+        self.application = application
         self._cleanup_stack = ExitStack()
         self._started = False
         self._closed = False
@@ -35,12 +37,26 @@ class ApplicationLifecycle:
         self._cleanup_stack.callback(callback)
 
     def start(self) -> None:
-        """Mark the application lifecycle as started."""
+        """Initialize application resources and start the lifecycle."""
         if self._closed:
             raise RuntimeError("Cannot start a closed application")
 
         if self._started:
             return
+
+        if self.application is not None:
+            application_close = getattr(self.application, "close", None)
+            application_start = getattr(self.application, "start", None)
+
+            if callable(application_close):
+                self.register_cleanup(application_close)
+
+            try:
+                if callable(application_start):
+                    application_start()
+            except BaseException:
+                self.close()
+                raise
 
         self._started = True
         logger.info("Application lifecycle started")
@@ -51,6 +67,7 @@ class ApplicationLifecycle:
             return
 
         self._closed = True
+
         try:
             self._cleanup_stack.close()
         except BaseException:

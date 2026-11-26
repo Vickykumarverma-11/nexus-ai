@@ -5,6 +5,7 @@ import logging
 from pydantic import ValidationError
 
 from nexus_ai import __version__
+from nexus_ai.application import ApplicationContainer
 from nexus_ai.lifecycle import ApplicationLifecycle
 from nexus_ai.settings import get_settings
 
@@ -19,7 +20,8 @@ def main() -> None:
         logger.exception("Application startup failed: invalid configuration")
         raise
 
-    lifecycle = ApplicationLifecycle()
+    application = ApplicationContainer(settings)
+    lifecycle = ApplicationLifecycle(application=application)
 
     try:
         lifecycle.start()

@@ -1,0 +1,50 @@
+
+services:
+  nexus-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: nexus_ai_api
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:18000:8000"
+
+    environment:
+      NEXUS_APP_NAME: "Nexus AI"
+      NEXUS_ENVIRONMENT: development
+      NEXUS_DEBUG: "false"
+      NEXUS_LOG_LEVEL: INFO
+
+      NEXUS_DATABASE_URL: "postgresql+psycopg://nexus_test:nexus_test_local_only@host.docker.internal:55432/nexus_test"
+
+      NEXUS_STORAGE_DIR: /app/data/documents
+
+      NEXUS_EMBEDDING_PROVIDER: ollama
+      NEXUS_OLLAMA_BASE_URL: http://host.docker.internal:11434
+      NEXUS_OLLAMA_EMBEDDING_MODEL: nomic-embed-text
+      NEXUS_OLLAMA_GENERATION_MODEL: qwen2.5:3b
+      NEXUS_EMBEDDING_DIMENSIONS: "768"
+
+      NEXUS_JWT_ALGORITHM: RS256
+      NEXUS_JWT_ISSUER: http://localhost:8080/realms/nexus-ai
+      NEXUS_JWT_AUDIENCE: nexus-ai-api
+      NEXUS_JWT_JWKS_URL: http://nexus_keycloak:8080/realms/nexus-ai/protocol/openid-connect/certs
+
+    volumes:
+      - nexus_documents:/app/data/documents
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    networks:
+      - keycloak_internal
+
+volumes:
+  nexus_documents:
+
+networks:
+  keycloak_internal:
+    external: true
+    name: nexus-ai_keycloak_internal

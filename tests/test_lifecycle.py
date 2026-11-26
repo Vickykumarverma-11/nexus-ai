@@ -81,3 +81,45 @@ def test_cleanup_failure_is_propagated() -> None:
 
     assert lifecycle.is_closed is True
     assert lifecycle.is_started is False
+
+
+def test_lifecycle_starts_and_closes_application() -> None:
+    events: list[str] = []
+
+    class FakeApplication:
+        def start(self) -> None:
+            events.append("start")
+
+        def close(self) -> None:
+            events.append("close")
+
+    lifecycle = ApplicationLifecycle(application=FakeApplication())
+
+    lifecycle.start()
+    assert lifecycle.is_started is True
+
+    lifecycle.close()
+
+    assert events == ["start", "close"]
+    assert lifecycle.is_closed is True
+
+
+def test_lifecycle_closes_application_when_startup_fails() -> None:
+    events: list[str] = []
+
+    class FakeApplication:
+        def start(self) -> None:
+            events.append("start")
+            raise RuntimeError("startup failed")
+
+        def close(self) -> None:
+            events.append("close")
+
+    lifecycle = ApplicationLifecycle(application=FakeApplication())
+
+    with pytest.raises(RuntimeError, match="startup failed"):
+        lifecycle.start()
+
+    assert events == ["start", "close"]
+    assert lifecycle.is_closed is True
+    assert lifecycle.is_started is False

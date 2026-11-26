@@ -30,3 +30,11 @@ htmlcov/
 .DS_Store
 .vscode/
 .idea/
+
+# Local application data
+data/
+
+# Local environment and database artifacts
+*.db
+*.sqlite
+*.sqlite3

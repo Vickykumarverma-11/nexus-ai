@@ -10,6 +10,18 @@ readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "pydantic-settings>=2.7,<3",
+    "openai>=1.68,<3",
+    "tiktoken>=0.9,<1",
+    "pypdf>=5,<7",
+    "python-docx>=1.1,<2",
+    "sqlalchemy>=2.1.8",
+    "alembic>=1.20.1",
+    "psycopg[binary]>=3.3.9",
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.34,<1",
+    "pgvector>=0.5.1",
+    "python-multipart>=0.0.20,<1",
+    "pyjwt[crypto]>=2.10,<3",
 ]
 
 [project.optional-dependencies]
@@ -42,3 +54,8 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+]
